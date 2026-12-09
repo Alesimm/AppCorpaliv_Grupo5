@@ -9,211 +9,112 @@
 [![Min SDK](https://img.shields.io/badge/Min_SDK-24_(Android_7.0)-informational)](https://developer.android.com/)
 [![Target SDK](https://img.shields.io/badge/Target_SDK-37_(Android_15)-informational)](https://developer.android.com/)
 
-Aplicacion movil nativa para Android desarrollada como proyecto estudiantil de caracter formativo, orientada a apoyar la labor comunitaria de la Fundacion CORPALIV (Corporacion de Padres y Amigos por el Limitado Visual) y su red de inclusion sociolaboral Alba Lab.
+Aplicacion movil nativa para Android y microservicio REST Spring Boot desarrollados para la asignatura **DSY1105 - Desarrollo de Aplicaciones Moviles (Examen Final Transversal)**. Modela una plataforma ficticia orientada a apoyar la labor comunitaria de la Fundacion CORPALIV y su red sociolaboral simulada **Alba Lab**.
+
+> **Nota sobre privacidad:** Todos los datos de prueba, credenciales, correos (`@ejemplo.cl`), telefonos y registros incluidos en la app, el backend y este repositorio son 100% ficticios.
 
 ---
 
-## Responsables del Proyecto
+## Integrantes y Colaboracion
 
-- Alexander Simpertigue (`Alesimm`)
-- Joseph Rivas (`josephR`)
-- Tablero Trello: [AppCorpalivGrupo5](https://trello.com/b/5XeJlyhX/appcorpalivgrupo5)
+- **Alexander Simpertigue** (`Alesimm`)
+- **Joseph Rivas** (`josephR`)
+- **Repositorio GitHub:** [github.com/Alesimm/AppCorpaliv_Grupo5](https://github.com/Alesimm/AppCorpaliv_Grupo5)
+- **Tablero Trello:** [AppCorpalivGrupo5](https://trello.com/b/5XeJlyhX/appcorpalivgrupo5)
 
----
+### Evidencia de trabajo colaborativo (rama `main`: 70 commits)
 
-## Descripcion del Proyecto
-
-La Fundacion CORPALIV atiende a jovenes y adultos con discapacidad multiple y sordoceguera. A traves de su centro Alba Lab, imparte programas formativos de oficios, preparacion para el trabajo y desarrollo de autonomia.
-
-Esta aplicacion movil fue creada con fines academicos para modelar una plataforma que permita:
-- Presentar la informacion detallada de los programas sociales formativos (Taller de Oficios, Insercion Laboral y Transicion a la Vida Adulta).
-- Registrar solicitudes de contacto y colaboracion ciudadana o empresarial (donaciones, voluntariado, alianzas de empleo, compra de productos inclusivos y capacitacion).
-- Operar de forma resiliente tanto con conexion a internet como en situaciones sin red, almacenando localmente los registros en una base de datos SQLite antes de sincronizarlos.
-- Ofrecer una experiencia visual accesible con soporte completo para modo claro y modo oscuro, ademas de marcadores de favoritos locales.
+| Integrante | Usuario GitHub | Commits en `main` | Aportes principales en el proyecto |
+| :--- | :--- | :---: | :--- |
+| **Alexander Simpertigue** | `Alesimm` | 64 | Arquitectura MVVM, UI Jetpack Compose (10 pantallas, tema claro/oscuro, animaciones Canvas), Room/DataStore, integracion Retrofit, microservicio Spring Boot, suite de pruebas y APK firmado. |
+| **Joseph Rivas** | `josephR` | 6 | Soporte en modulo de contacto y pantallas iniciales, validaciones, navegacion de folio, pruebas y revision en ramas/PRs del repositorio y tablero Trello. |
 
 ---
 
-## Credenciales de Acceso para Pruebas
+## Descripcion y Funcionalidades Principales
 
-Para facilitar la revision y ejecucion de la aplicacion en entornos de prueba o emuladores, la pantalla de inicio de sesion cuenta con credenciales precargadas:
+1. **Inicio de sesion y recuperacion de contrasena (`LoginScreen`):**
+   - Validacion desacoplada por campo (`Validadores.kt`) con retroalimentacion visual inmediata.
+   - Dialogo animado de recuperacion de correo y opcion `Recordarme` persistida en Jetpack DataStore.
+2. **Catalogo de programas, favoritos y detalle (`HomeScreen`, `CatalogScreen`, `DetalleScreen`):**
+   - 3 programas formativos simulados (*Taller de Oficios*, *Insercion Laboral*, *Transicion a la Vida Adulta*) con ilustraciones vectoriales dibujadas en `Canvas`.
+   - Carrusel `HorizontalPager` con `PillDotsIndicator`, marcado de favoritos con `BotonFavoritoBurst` y persistencia en DataStore.
+3. **Formulario de contacto y API externa (`ContactScreen`):**
+   - Validacion por campo (nombre, apellido, correo, modalidad, programa, mensaje y RUT comercial condicional para *Alianza empresarial*).
+   - Consulta aislada de indicadores economicos diarios (**UF, UTM y Dolar**) desde `https://mindicador.cl/api` mediante Retrofit sin interferir con Room ni con el microservicio propio.
+4. **Persistencia hibrida Offline-First y CRUD completo (`SolicitudRepository`, `ResumenScreen`, `PerfilScreen`):**
+   - Con servidor disponible: envia `POST` al microservicio Spring Boot y guarda la respuesta sincronizada (`RECIBIDA`) en Room SQLite.
+   - Sin red o con servidor apagado: guarda en Room como `PENDIENTE SIN RED` con folio correlativo local (`AL-2026-xxxx`) y reintenta sincronizar automaticamente al recargar, protegido con `Mutex`.
+   - Permite visualizar comprobante, editar solicitud (`PUT`), eliminar con confirmacion (`DELETE`) y recargar historial (`GET`).
+5. **Recursos nativos del dispositivo (`NativeUtils.kt`, `NotificacionHelper.kt`):**
+   - **Notificaciones locales (`POST_NOTIFICATIONS`)**: solicitud de permiso en Android 13+, canal `IMPORTANCE_HIGH` y aviso al activar Modo Colaborador o registrar solicitudes.
+   - **Estado de red (`ConnectivityManager` / `ACCESS_NETWORK_STATE`)**: deteccion de conectividad antes de enviar solicitudes.
+   - **Marcador telefonico (`Intent.ACTION_DIAL`)**: apertura segura del telefono sin permisos invasivos.
+   - **Compartir nativo (`Intent.ACTION_SEND`)**: difusion de programas a traves de apps instaladas con manejo `try-catch`.
+6. **Diseno Material 3, tema claro/oscuro y animaciones (`AnimacionesAlba.kt`, `EstadoScreen`):**
+   - Cambio dinamico de tema en tiempo de ejecucion guardado en DataStore, adaptabilidad con `WindowWidthSizeClass` y animaciones funcionales (`LiquidToggle`, `SkeletonComprobantePulse`, `CheckAnimadoExito`, `Crossfade` y transiciones entre rutas).
+7. **Principios POO y manejo de excepciones:**
+   - Modelos inmutables (`ProgramaSocial`, `UsuarioUiState`, `SolicitudEntity`), herencia (`AndroidViewModel`, `ViewModel`, `RoomDatabase`, `JpaRepository`, `sealed class Screen`, `sealed class NavigationEvent`), polimorfismo (interfaces `SolicitudApiService`, `MindicadorApiService`, `SolicitudDao` y despacho por subtipo en `NavigationEvent`) y bloques `try-catch` (`SecurityException`, intents y errores de red/API).
 
-| Campo | Valor de Prueba |
+---
+
+## Credenciales de Prueba
+
+La pantalla de inicio de sesion precarga credenciales ficticias para agilizar la evaluacion (pueden borrarse o editarse para probar errores de validacion):
+
+| Campo | Valor de prueba |
 | :--- | :--- |
 | Correo electronico | `colaborador@ejemplo.cl` |
 | Contrasena | `Alba2026!` |
 
-Los valores pueden modificarse o vaciarse en cualquier momento para comprobar el comportamiento reactivo de los validadores de formato de correo, longitud minima de contrasena y mensajes de retroalimentacion en pantalla.
-
 ---
 
-## Arquitectura y Tecnologias
-
-El proyecto esta construido siguiendo el patron de arquitectura Model-View-ViewModel (MVVM) con Flujo Unidireccional de Datos (UDF), recomendado por las guias oficiales de Android.
+## Arquitectura del Sistema
 
 ```text
-+------------------------------------------------------------+
-|                    CAPA DE VISTA (UI)                      |
-|  - Jetpack Compose con diseno declarativo                  |
-|  - Material Design 3 con adaptabilidad clara y oscura      |
-|  - Componentes graficos e ilustraciones Canvas             |
-+-----------------------------+------------------------------+
-                              | Eventos / Observacion
-                              v
-+------------------------------------------------------------+
-|                    CAPA DE VIEWMODEL                       |
-|  - UsuarioViewModel: Sesion, formulario y SQLite Room      |
-|  - EstadoViewModel: Preferencias DataStore y tema visual   |
-|  - MainViewModel: Eventos reactivos de navegacion          |
-+-----------------------------+------------------------------+
-                              | Corrutinas / StateFlow
-                              v
-+------------------------------------------------------------+
-|               CAPA DE DATOS Y PERSISTENCIA                 |
-|  - Base de datos local SQLite mediante Room                |
-|  - Persistencia ligera clave-valor con Jetpack DataStore   |
-|  - Validadores puros de negocio (desacoplados del SDK)     |
-+------------------------------------------------------------+
-```
-
-### Tecnologias Principales
-- Lenguaje: Kotlin 2.2.10
-- Framework UI: Jetpack Compose con Material 3
-- Asincronia: Corrutinas de Kotlin y flujos reactivos (StateFlow / SharedFlow)
-- Base de datos local: Room Database (SQLite)
-- Almacenamiento de preferencias: Jetpack DataStore Preferences
-- Navegacion: Navigation Compose
-- Pruebas unitarias: JUnit 4
-
----
-
-## Caracteristicas Principales
-
-### 1. Ilustraciones Vectoriales Basadas en el Logotipo (Canvas)
-En lugar de depender de recursos graficos rasterizados (PNG) que aumentan el tamano del ejecutable y pierden nitidez segun la densidad de pantalla, las cabeceras graficas de los programas sociales se dibujan vectorialmente mediante Canvas de Jetpack Compose (`drawArc` y `Path`):
-- Taller de Oficios: Tres arcos en U concentricos con terminacion redondeada en amarillo institucional (#FFC21A).
-- Insercion Laboral: Onda sinusoidal continua de cinco semicirculos con segunda onda atenuada en verde (#2FCB7E).
-- Transicion a la Vida Adulta: Tres arcos superiores concentricos con pastilla vertical en morado (#9A8DF5).
-
-### 2. Formulario de Contacto y Persistencia Offline (Room SQLite)
-- Registro de solicitudes de colaboracion con captura estructurada de datos.
-- Generacion automatica de folio correlativo institucional (ej: AL-2026-0001).
-- Deteccion reactiva del estado de red mediante ConnectivityManager: asigna el estado RECIBIDA si existe conexion o PENDIENTE SIN RED si el dispositivo se encuentra desconectado.
-- Consulta, visualizacion de comprobante y sincronizacion diferida de solicitudes desde la pantalla de perfil.
-
-### 3. Modo Claro y Modo Oscuro Dinamico
-- Sistema de temas conmutable en tiempo de ejecucion desde el menu lateral y desde la pantalla de configuracion.
-- Paletas de colores definidas para contraste legible tanto en modo claro institucional como en modo oscuro.
-- Recursos de marca optimizados en formato WebP con transiciones suaves mediante Crossfade.
-
-### 4. Integracion con Servicios Nativos del Dispositivo
-- Marcador telefonico: Uso de Intent(Intent.ACTION_DIAL) con gestion de excepciones try/catch para iniciar comunicaciones directas con los encargados de area sin requerir permisos invasivos.
-- Difusion de informacion: Uso de Intent(Intent.ACTION_SEND) con seleccionador nativo y bloque seguro try/catch para compartir detalles de los programas a traves de aplicaciones instaladas en el dispositivo.
-
-### 5. Validacion Desacoplada y Proteccion de Datos
-- Modulo de validacion independiente de la interfaz grafica (`Validadores.kt`) con funciones puras para correo, clave, nombre, mensaje y formato de RUT.
-- Validacion de formato de RUT chileno con guion y digito verificador o letra K (`12345678-5` o `12345678-K`), alineada con la politica de uso estricto de datos ficticios y sinteticos.
-
-### 6. Icono de Aplicacion Adaptativo
-- Configuracion de icono adaptativo en mipmap-anydpi-v26 con el isotipo de las tres sonrisas institucionales sobre fondo oscuro (#141414), compatible con cualquier formato de icono del sistema operativo (circular, cuadrado redondeado o squircle).
-
----
-
-## Estructura del Codigo Fuente
-
-```text
-app/src/main/java/com/duoc/corpaliv
-├── data/
-│   ├── AppDatabase.kt          # Configuracion de Room y patron Singleton
-│   ├── EstadoDataStore.kt      # Persistencia de preferencias con DataStore
-│   ├── SolicitudDao.kt         # Metodos de acceso a datos para SQLite
-│   └── SolicitudEntity.kt      # Tabla de solicitudes en base de datos local
-├── model/
-│   ├── ProgramaSocial.kt       # Informacion y catalogo de programas sociales
-│   ├── UsuarioErrores.kt       # Mensajes de error de validacion
-│   └── UsuarioUiState.kt       # Estado inmutable de autenticacion y formulario
-├── navigation/
-│   ├── AppNavigation.kt        # Grafo de navegacion y gestion de rutas
-│   ├── NavigationEvent.kt      # Eventos reactivos para desacoplar el NavHost
-│   └── Screen.kt               # Definicion de destinos de la aplicacion
-├── ui/
-│   ├── components/
-│   │   ├── AppComponents.kt    # Barras superior/inferior, botones y drawer
-│   │   └── IlustracionPrograma.kt # Ilustraciones vectoriales en Canvas
-│   ├── screens/                # Pantallas completas de la aplicacion
-│   ├── theme/                  # Colores reactivos, tipografia y tema Material 3
-│   └── utils/                  # Utilidades nativas (llamadas, compartir y responsive)
-├── validation/
-│   └── Validadores.kt          # Reglas de negocio puras (correo, clave, RUT)
-└── viewmodel/
-    ├── EstadoViewModel.kt      # Gestion de preferencias, tema y favoritos
-    ├── MainViewModel.kt        # Canal compartido de eventos de navegacion
-    └── UsuarioViewModel.kt     # Logica de login, formulario y operaciones Room
++-------------------------------------------------------------------+
+|                      CAPA UI (Jetpack Compose)                    |
+|  10 pantallas Material 3 · Tema claro/oscuro · Animaciones        |
++---------------------------------+---------------------------------+
+                                  | Eventos / StateFlow
+                                  v
++-------------------------------------------------------------------+
+|                     CAPA VIEWMODEL (MVVM / UDF)                   |
+|  MainViewModel · UsuarioViewModel · EstadoViewModel · Indicadores |
++-----------------+-------------------------------+-----------------+
+                  |                               |
+                  v                               v
++---------------------------------+   +-----------------------------+
+|        PERSISTENCIA LOCAL       |   |      CAPA REMOTA (Retrofit) |
+|  Room SQLite (SolicitudDao)     |   |  SolicitudApiService        |
+|  DataStore (EstadoDataStore)    |   |  MindicadorApiService       |
++---------------------------------+   +--------------+--------------+
+                                                     | HTTP / JSON
+                         +---------------------------+----------------------+
+                         v                                                  v
+      +-------------------------------------+        +------------------------------+
+      |  MICROSERVICIO SPRING BOOT (:8080)  |        |  API EXTERNA (mindicador.cl) |
+      |  Controller -> Service -> JPA -> H2 |        |  GET /api (UF, UTM, Dolar)   |
+      +-------------------------------------+        +------------------------------+
 ```
 
 ---
 
-## Pruebas Unitarias
+## Endpoints Utilizados (Propios y Externos)
 
-El proyecto cuenta con pruebas unitarias automaticas implementadas con JUnit 4 en `ValidadoresTest.kt` para asegurar la confiabilidad de las reglas de negocio principales:
+### 1. Microservicio propio - Spring Boot
+- **URL local:** `http://localhost:8080`
+- **URL desde emulador Android:** `http://10.0.2.2:8080/` (`RetrofitClient`, timeout de 5 segundos)
 
-| Metodo de Prueba | Descripcion | Resultado |
-| :--- | :--- | :---: |
-| `validarCorreo_conCorreoValido_retornaNull` | Acepta correos con formato estandar valido (ej: colaborador@ejemplo.cl) | Aprobado |
-| `validarCorreo_conCorreoInvalido_retornaError` | Rechaza correos sin arroba o con estructura incorrecta | Aprobado |
-| `validarClave_conClaveCorta_retornaError` | Exige contrasenas de al menos 8 caracteres con combinacion alfanumerica | Aprobado |
-| `validarRut_conRutValidoFicticio_retornaNull` | Valida formato chileno de RUT comercial con guion y digito verificador o K ficticio | Aprobado |
-| `validarRut_conRutInvalido_retornaError` | Rechaza ruts sin guion o con cantidad incorrecta de digitos | Aprobado |
-| `validarCredencialesLogin_conDatosCorrectosEIncorrectos` | Valida credenciales oficiales de prueba y rechaza accesos con claves incorrectas | Aprobado |
+| Metodo | Ruta | Descripcion | Respuesta |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/solicitudes` | Lista todas las solicitudes registradas en H2 (ordenadas descendente) | `200 OK` |
+| `GET` | `/api/v1/solicitudes/{id}` | Obtiene el detalle de una solicitud por su ID | `200 OK` / `404` |
+| `POST` | `/api/v1/solicitudes` | Crea una nueva solicitud con validacion `@Valid` y genera folio | `201 Created` / `400` |
+| `PUT` | `/api/v1/solicitudes/{id}` | Actualiza modalidad, datos de contacto, RUT o mensaje | `200 OK` / `404` |
+| `DELETE` | `/api/v1/solicitudes/{id}` | Elimina una solicitud existente | `204 No Content` / `404` |
 
----
-
-## Requisitos y Compilacion
-
-### Requisitos Previos
-- Android Studio (Iguana, Jellyfish, Ladybug, Koala o superior)
-- Java Development Kit (JDK) version 11 (o superior)
-- Android SDK: Min SDK 24 (Android 7.0) / Target SDK 37 (Android 15)
-
-### Comandos de Terminal (Gradle Wrapper)
-
-Ejecutar la suite de pruebas unitarias:
-```bash
-./gradlew.bat testDebugUnitTest
-```
-
-Compilar y generar el paquete APK de depuracion:
-```bash
-./gradlew.bat assembleDebug
-```
-
-Limpiar temporales y recompilar el proyecto completo:
-```bash
-./gradlew.bat clean assembleDebug
-```
-
-El archivo instalable generado se ubica en:
-```text
-app/build/outputs/apk/debug/app-debug.apk
-```
-
----
-
-## Entrega Parcial 4: Microservicio, API Externa, Pruebas y APK Firmado
-
-### 1. Endpoints Utilizados (Microservicio y API Externa)
-
-#### Microservicio propio — Spring Boot (`http://10.0.2.2:8080/api/v1/solicitudes`)
-Ubicado en `microservicio-corpaliv/` (Kotlin + Spring Boot + JPA + Bean Validation + H2 persistente en `./data/corpalivdb`). Sincroniza de forma hibrida con Room SQLite (`SolicitudRepository` con proteccion `Mutex`).
-
-| Metodo | Ruta | Descripcion |
-| :--- | :--- | :--- |
-| `GET` | `/api/v1/solicitudes` | Lista todas las solicitudes registradas en H2 |
-| `GET` | `/api/v1/solicitudes/{id}` | Obtiene el detalle de una solicitud por ID |
-| `POST` | `/api/v1/solicitudes` | Crea una nueva solicitud y genera folio (`201 Created`) |
-| `PUT` | `/api/v1/solicitudes/{id}` | Actualiza colaboracion, RUT comercial o mensaje (`200 OK`) |
-| `DELETE` | `/api/v1/solicitudes/{id}` | Elimina una solicitud existente (`204 No Content`) |
-
-#### API externa — Indicadores economicos (`https://mindicador.cl/`)
+### 2. API externa - Indicadores economicos de Chile (`https://mindicador.cl/`)
 
 | Metodo | Ruta | Descripcion |
 | :--- | :--- | :--- |
@@ -221,44 +122,127 @@ Ubicado en `microservicio-corpaliv/` (Kotlin + Spring Boot + JPA + Bean Validati
 
 ---
 
-### 2. Pasos para Ejecutar el Microservicio y Pruebas
+## Estructura del Repositorio
 
-#### Levantar el microservicio Spring Boot (Java 21 LTS)
+```text
+AppCorpaliv_Grupo5/
+├── app/                                      # Aplicacion Android (Kotlin + Compose)
+│   ├── build.gradle.kts                      # Dependencias y signingConfigs.release
+│   └── src/
+│       ├── main/
+│       │   ├── AndroidManifest.xml           # Permisos INTERNET, ACCESS_NETWORK_STATE, POST_NOTIFICATIONS
+│       │   └── java/com/duoc/corpaliv/
+│       │       ├── MainActivity.kt
+│       │       ├── data/                     # AppDatabase, SolicitudDao, SolicitudEntity, EstadoDataStore, Repositorios
+│       │       ├── model/                    # ProgramaSocial, UsuarioUiState, UsuarioErrores
+│       │       ├── navigation/               # Screen, NavigationEvent, AppNavigation
+│       │       ├── remote/                   # RetrofitClient, SolicitudApiService, SolicitudDto, MindicadorApiService, MindicadorDto
+│       │       ├── ui/
+│       │       │   ├── components/           # AppComponents, AnimacionesAlba, IlustracionPrograma
+│       │       │   ├── screens/              # 10 pantallas Compose
+│       │       │   ├── theme/                # Color, Shapes, Theme, Type
+│       │       │   └── utils/                # NativeUtils, NotificacionHelper, WindowSizeUtils
+│       │       ├── validation/               # Validadores.kt (reglas puras desacopladas)
+│       │       └── viewmodel/                # MainViewModel, UsuarioViewModel, EstadoViewModel, IndicadoresViewModel
+│       ├── test/java/com/duoc/corpaliv/      # 78 pruebas unitarias JVM (JUnit 4 + MockK)
+│       └── androidTest/java/com/duoc/corpaliv/ui/ # 12 pruebas UI Compose
+├── microservicio-corpaliv/                   # Microservicio Spring Boot (Kotlin + H2)
+│   ├── pom.xml                               # Spring Boot 4.0.10, Java 21, Kotlin 2.2.21, JPA, Validation, H2
+│   ├── mvnw / mvnw.cmd
+│   ├── data/corpalivdb.mv.db                 # Base de datos H2 persistente en archivo
+│   └── src/
+│       ├── main/kotlin/com/duoc/corpaliv/api/
+│       │   ├── CorpalivApiApplication.kt
+│       │   ├── controller/SolicitudController.kt
+│       │   ├── model/Solicitud.kt
+│       │   ├── repository/SolicitudRepository.kt
+│       │   └── service/SolicitudService.kt
+│       ├── main/resources/application.properties
+│       └── test/kotlin/com/duoc/corpaliv/api/CorpalivApiApplicationTests.kt
+├── release/
+│   ├── app-release.apk                       # APK firmado listo para instalar
+│   ├── corpaliv-release.jks                  # Keystore de firma (alias: corpaliv_key)
+│   └── captura-apk-jks.png
+├── gradle/gradle-daemon-jvm.properties       # Daemon fijado en Java 21 LTS
+└── README.md
+```
+
+---
+
+## Instrucciones para Ejecutar el Proyecto
+
+### Requisitos previos
+- **Java 21 LTS** (para Gradle Daemon y Spring Boot).
+- **Android Studio** con SDK 37 (`minSdk = 24`) y emulador Android (o dispositivo fisico).
+- Acceso a internet (opcional para `mindicador.cl`; el microservicio corre en local y la app funciona tambien offline con Room).
+
+### Paso 1: Levantar el microservicio Spring Boot
+Desde la raiz del repositorio, ejecuta en una terminal PowerShell:
+
 ```powershell
 cd microservicio-corpaliv
 .\mvnw.cmd spring-boot:run
 ```
-- Puerto local: `http://localhost:8080` (desde el emulador Android: `http://10.0.2.2:8080/api/v1/`).
-- Consola web H2: `http://localhost:8080/h2-console` (JDBC URL: `jdbc:h2:file:./data/corpalivdb;AUTO_SERVER=TRUE`, usuario `sa`, contrasena vacia).
 
-#### Suite completa de pruebas (90 pruebas en la app Android)
-- `app/src/test/`: **78 pruebas unitarias** (JUnit 4, MockK, `kotlinx-coroutines-test`) para `Validadores`, `SolicitudDto`, `SolicitudRepository`, `MindicadorRepository`, `MainViewModel` e `IndicadoresViewModel`.
-- `app/src/androidTest/`: **12 pruebas de interfaz Jetpack Compose** (`UiPantallasComposeTest`).
+- El backend quedara escuchando en `http://localhost:8080`.
+- Puedes probar los datos o endpoints directamente en:
+  - API REST: `http://localhost:8080/api/v1/solicitudes`
+  - Consola web H2: `http://localhost:8080/h2-console`
+    - **JDBC URL:** `jdbc:h2:file:./data/corpalivdb;AUTO_SERVER=TRUE`
+    - **User Name:** `sa`
+    - **Password:** *(dejar vacio)*
+
+### Paso 2: Ejecutar la aplicacion Android
+1. Abre la carpeta raiz `AppCorpaliv_Grupo5` en Android Studio (o usa Gradle desde terminal).
+2. Selecciona un emulador Android (se conecta automaticamente al microservicio mediante `http://10.0.2.2:8080/`) y presiona **Run**.
+3. Tambien puedes compilar o instalar directamente por consola:
 
 ```powershell
-# Pruebas unitarias Android (78 tests)
+# Compilar APK debug
+.\gradlew.bat :app:assembleDebug
+
+# Compilar APK release firmado
+.\gradlew.bat :app:assembleRelease
+```
+
+> Si deseas instalar el APK firmado ya generado en un emulador o celular por ADB: `adb install -r release/app-release.apk`.
+
+---
+
+## Pruebas Unitarias y de Interfaz
+
+El proyecto incluye **90 pruebas en la app Android** (78 unitarias JVM con JUnit 4, MockK y `kotlinx-coroutines-test` + 12 pruebas instrumentadas Jetpack Compose) y la prueba de contexto del microservicio Spring Boot:
+
+| Modulo / Archivo | Tipo | Cantidad | Que valida |
+| :--- | :--- | :---: | :--- |
+| `validation/ValidadoresTest.kt` | Unitaria JVM | 27 | Validacion de correo, clave, nombre, apellido, RUT, colaboracion, mensaje y credenciales de login. |
+| `remote/SolicitudDtoTest.kt` | Unitaria JVM | 12 | Mapeo bidireccional `SolicitudEntity` <-> `SolicitudDto`, flags de ID y valores por defecto. |
+| `data/SolicitudRepositoryTest.kt` | Unitaria JVM (MockK) | 15 | Flujo online/offline, fallback `PENDIENTE SIN RED`, sincronizacion con `Mutex`, `PUT` y `DELETE`. |
+| `data/MindicadorRepositoryTest.kt` | Unitaria JVM (MockK) | 6 | Consumo de `mindicador.cl`, formato de fecha y manejo de respuestas invalidas o errores de red. |
+| `viewmodel/MainViewModelTest.kt` | Unitaria JVM | 12 | Emision de eventos de navegacion (`NavigateTo`, `NavigateBottom`, `LoginExitoso`, `CerrarSesion`, `PopBackStack`). |
+| `viewmodel/IndicadoresViewModelTest.kt` | Unitaria JVM (MockK) | 6 | Carga inicial, recarga manual y estados de error manteniendo ultimos valores. |
+| `ui/UiPantallasComposeTest.kt` | UI Compose (`androidTest`) | 12 | Renderizado, interaccion y validaciones visuales en pantallas Compose. |
+| `CorpalivApiApplicationTests.kt` | Backend Spring Boot | 1 | Arranque de contexto Spring Boot + JPA + H2. |
+
+### Comandos para ejecutar las pruebas
+
+```powershell
+# 1. Pruebas unitarias JVM de la app Android (78 tests)
 .\gradlew.bat :app:testDebugUnitTest
 
-# Pruebas UI Compose en emulador (12 tests)
+# 2. Pruebas instrumentadas Jetpack Compose (12 tests, requiere emulador conectado)
 .\gradlew.bat :app:connectedDebugAndroidTest
 
-# Pruebas del microservicio Spring Boot
+# 3. Pruebas del microservicio Spring Boot
 cd microservicio-corpaliv; .\mvnw.cmd test
-
-# Compilar APK firmado en modo release
-.\gradlew.bat :app:assembleRelease
 ```
 
 ---
 
-### 3. Captura del APK Firmado y `.jks`
+## APK Firmado y Keystore (`.jks`)
 
-- **Llave Keystore (`.jks`):** [`release/corpaliv-release.jks`](release/corpaliv-release.jks) (`alias: corpaliv_key`)
-- **APK firmado (`release`):** [`release/app-release.apk`](release/app-release.apk)
-- **Configuracion Gradle:** [`app/build.gradle.kts`](app/build.gradle.kts) (`signingConfigs.release` enlazado a `buildTypes.release`)
+- **Archivo Keystore:** [`release/corpaliv-release.jks`](release/corpaliv-release.jks) (`alias: corpaliv_key`)
+- **APK firmado:** [`release/app-release.apk`](release/app-release.apk)
+- **Configuracion Gradle:** [`app/build.gradle.kts`](app/build.gradle.kts) (`signingConfigs.release` vinculado a `buildTypes.release` con `isMinifyEnabled = false` para proteger los DTOs de Gson).
 
 ![Captura del APK firmado y archivo JKS](release/captura-apk-jks.png)
-
----
-
-*Proyecto estudiantil de desarrollo de software para plataformas moviles, dedicado a la labor formativa de la Fundacion CORPALIV.*
